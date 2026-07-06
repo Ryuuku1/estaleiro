@@ -43,6 +43,9 @@ public sealed class PlanTask
 
     public string? Unit { get; set; }
 
+    /// <summary>Unit price from the BOQ/LPU. Total planned value is Quantity × UnitPrice.</summary>
+    public decimal? UnitPrice { get; set; }
+
     /// <summary>Duration in working minutes.</summary>
     public int DurationWm { get; set; }
 

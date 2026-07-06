@@ -11,6 +11,8 @@ public sealed record TaskDto(
     string? ArticleCode,
     decimal? Quantity,
     string? Unit,
+    decimal? UnitPrice,
+    decimal? TotalPrice,
     double DurationDays,
     bool IsMilestone,
     bool IsSummary,

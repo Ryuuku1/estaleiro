@@ -33,6 +33,10 @@ public static class PlanDtoMapper
             task.ArticleCode,
             task.Quantity,
             task.Unit,
+            task.UnitPrice,
+            task.Quantity is decimal quantity && task.UnitPrice is decimal unitPrice
+                ? decimal.Round(quantity * unitPrice, 2)
+                : null,
             (double)task.DurationWm / mpd,
             task.IsMilestone,
             task.IsSummary,

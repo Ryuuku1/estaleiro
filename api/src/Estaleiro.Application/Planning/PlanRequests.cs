@@ -35,10 +35,12 @@ public sealed class DistributeRequestValidator : AbstractValidator<DistributeReq
 public sealed record UpdateTaskRequest(
     string? Name = null,
     double? DurationDays = null,
+    double? StartDay = null,
     bool? Pinned = null,
     string? ArticleCode = null,
     decimal? Quantity = null,
-    string? Unit = null);
+    string? Unit = null,
+    decimal? UnitPrice = null);
 
 public sealed class UpdateTaskRequestValidator : AbstractValidator<UpdateTaskRequest>
 {
@@ -48,9 +50,13 @@ public sealed class UpdateTaskRequestValidator : AbstractValidator<UpdateTaskReq
         RuleFor(r => r.DurationDays)
             .GreaterThanOrEqualTo(0).LessThanOrEqualTo(10_000)
             .When(r => r.DurationDays is not null);
+        RuleFor(r => r.StartDay)
+            .GreaterThanOrEqualTo(0).LessThanOrEqualTo(10_000)
+            .When(r => r.StartDay is not null);
         RuleFor(r => r.ArticleCode).MaximumLength(64).When(r => r.ArticleCode is not null);
         RuleFor(r => r.Unit).MaximumLength(16).When(r => r.Unit is not null);
         RuleFor(r => r.Quantity).GreaterThanOrEqualTo(0).When(r => r.Quantity is not null);
+        RuleFor(r => r.UnitPrice).GreaterThanOrEqualTo(0).When(r => r.UnitPrice is not null);
     }
 }
 

@@ -95,6 +95,11 @@ public sealed class PlanRepository(EstaleiroDbContext dbContext, IClock clock) :
             {
                 task.Unit = write.Unit;
             }
+
+            if (write.SetUnitPrice)
+            {
+                task.UnitPrice = write.UnitPrice;
+            }
         }
 
         if (batch.RemoveLinks.Count > 0)
@@ -239,6 +244,7 @@ public sealed class PlanRepository(EstaleiroDbContext dbContext, IClock clock) :
                 t.ArticleCode,
                 t.Quantity,
                 t.Unit,
+                t.UnitPrice,
                 t.DurationWm,
                 t.IsMilestone,
                 t.MilestoneKind,

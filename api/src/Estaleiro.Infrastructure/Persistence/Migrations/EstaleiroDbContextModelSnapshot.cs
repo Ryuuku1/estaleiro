@@ -335,6 +335,11 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("unit");
 
+                    b.Property<decimal?>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("unit_price");
+
                     b.Property<int?>("WindowDurationDays")
                         .HasColumnType("integer")
                         .HasColumnName("window_duration_days");

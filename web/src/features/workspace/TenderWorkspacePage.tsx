@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../lib/api'
 import {
@@ -20,9 +20,13 @@ import { GanttChart, type GanttApi } from '../gantt/GanttChart'
 import { planToGanttModel } from '../gantt/model'
 import { ExportPanel } from './ExportPanel'
 import { ImportPanel } from './ImportPanel'
+import { LinksPanel } from './LinksPanel'
 import { TemplatePanel } from './TemplatePanel'
 import { WindowsPanel } from './WindowsPanel'
+import { WorkspaceSummary } from './WorkspaceSummary'
 import './workspace.css'
+
+type PanelKey = 'import' | 'templates' | 'windows' | 'links' | 'validation' | 'export'
 
 /** yyyy-MM-dd of a local date (no UTC shift from toISOString). */
 function localIsoDate(date: Date): string {
@@ -67,6 +71,7 @@ export function TenderWorkspacePage() {
   const queryClient = useQueryClient()
   const ganttRef = useRef<GanttApi>(null)
   const [validation, setValidation] = useState<ValidationResult | null>(null)
+  const [activePanel, setActivePanel] = useState<PanelKey>('import')
   const [today] = useState(() => new Date())
 
   const tender = useQuery({
@@ -100,7 +105,10 @@ export function TenderWorkspacePage() {
 
   const distribute = useMutation({
     mutationFn: (revision: string) => distributePlan(revision, 'leafCount'),
-    onSuccess: setPlan,
+    onSuccess: (next) => {
+      setPlan(next)
+      setActivePanel('windows')
+    },
   })
   const schedule = useMutation({
     mutationFn: (revision: string) => schedulePlan(revision),
@@ -108,7 +116,10 @@ export function TenderWorkspacePage() {
   })
   const validate = useMutation({
     mutationFn: (revision: string) => validatePlan(revision),
-    onSuccess: setValidation,
+    onSuccess: (result) => {
+      setValidation(result)
+      setActivePanel('validation')
+    },
   })
   const reorder = useMutation({
     mutationFn: (orderedIds: number[]) => reorderTasks(revisionId!, orderedIds),
@@ -137,16 +148,32 @@ export function TenderWorkspacePage() {
   function handleEditTask(taskId: number, patch: TaskPatch) {
     if (!planDto) return
     const tasks = planDto.tasks.map((task) =>
-      task.id === taskId
-        ? {
-            ...task,
-            ...(patch.name !== undefined ? { name: patch.name } : {}),
-            ...(patch.durationDays !== undefined ? { durationDays: patch.durationDays } : {}),
-            ...(patch.articleCode !== undefined ? { articleCode: patch.articleCode || null } : {}),
-            ...(patch.unit !== undefined ? { unit: patch.unit || null } : {}),
-            ...(patch.quantity !== undefined ? { quantity: patch.quantity } : {}),
-          }
-        : task,
+      {
+        if (task.id !== taskId) return task
+        const quantity = patch.quantity ?? task.quantity
+        const unitPrice = patch.unitPrice ?? task.unitPrice
+        const durationDays = patch.durationDays ?? task.durationDays
+        const startDay = patch.startDay ?? task.startDay ?? 0
+        return {
+          ...task,
+          ...(patch.name !== undefined ? { name: patch.name } : {}),
+          ...(patch.durationDays !== undefined ? { durationDays } : {}),
+          ...(patch.startDay !== undefined
+            ? {
+                startDay,
+                finishDay: startDay + durationDays,
+                isPinned: true,
+              }
+            : {}),
+          ...(patch.articleCode !== undefined ? { articleCode: patch.articleCode || null } : {}),
+          ...(patch.unit !== undefined ? { unit: patch.unit || null } : {}),
+          ...(patch.quantity !== undefined ? { quantity } : {}),
+          ...(patch.unitPrice !== undefined ? { unitPrice } : {}),
+          ...(quantity != null && unitPrice != null
+            ? { totalPrice: Math.round(quantity * unitPrice * 100) / 100 }
+            : {}),
+        }
+      },
     )
     setPlan({ ...planDto, tasks }) // optimistic; refetch reconciles dates/slack
     editTask.mutate({ taskId, patch })
@@ -160,6 +187,14 @@ export function TenderWorkspacePage() {
     () => planDto?.tasks.filter((task) => task.isSummary) ?? [],
     [planDto],
   )
+  const totalDays = useMemo(() => {
+    const planDays =
+      planDto?.tasks.reduce((max, task) => {
+        const start = task.startDay ?? 0
+        return Math.max(max, start + task.durationDays)
+      }, 0) ?? 0
+    return Math.ceil(Math.max(tender.data?.prazoDays ?? 0, planDays, 30))
+  }, [planDto, tender.data?.prazoDays])
 
   if (tender.isPending || plan.isPending) {
     return <p className="page-status">{t('common.loading')}</p>
@@ -174,17 +209,76 @@ export function TenderWorkspacePage() {
   const actionError = distribute.error ?? schedule.error ?? validate.error
   const actionPending = distribute.isPending || schedule.isPending || validate.isPending
   const defaultProjectStart = planDto?.projectStart?.slice(0, 10) ?? localIsoDate(today)
+  const effectivePanel = revisionId === null ? 'import' : activePanel
 
   function focusTask(taskId: number) {
     ganttRef.current?.scrollToTask(taskId)
   }
 
+  function renderPanel() {
+    if (effectivePanel === 'import') {
+      return <ImportPanel tenderId={tenderId} onImported={refreshPlan} />
+    }
+    if (revisionId === null || planDto === null) {
+      return <ImportPanel tenderId={tenderId} onImported={refreshPlan} />
+    }
+
+    if (effectivePanel === 'templates') {
+      return <TemplatePanel revisionId={revisionId} chapters={chapters} onPlan={setPlan} />
+    }
+    if (effectivePanel === 'windows') {
+      return (
+        <WindowsPanel
+          revisionId={revisionId}
+          chapters={chapters}
+          totalDays={totalDays}
+          onChanged={refreshPlan}
+        />
+      )
+    }
+    if (effectivePanel === 'links') {
+      return (
+        <LinksPanel
+          revisionId={revisionId}
+          tasks={planDto.tasks}
+          links={planDto.links}
+          onChanged={refreshPlan}
+          onFocusTask={focusTask}
+        />
+      )
+    }
+    if (effectivePanel === 'validation') {
+      return (
+        <div className="panel-body">
+          {validation === null ? (
+            <p className="muted">{t('workspace.validation.empty')}</p>
+          ) : validation.findings.length === 0 ? (
+            <p className="muted">{t('workspace.validation.noFindings')}</p>
+          ) : (
+            <ul className="findings">
+              {validation.findings.map((finding, index) => (
+                <FindingRow
+                  key={`${finding.code}:${finding.taskId ?? 'plan'}:${index}`}
+                  finding={finding}
+                  onFocusTask={focusTask}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      )
+    }
+    return <ExportPanel revisionId={revisionId} defaultProjectStart={defaultProjectStart} />
+  }
+
   return (
     <div className="workspace">
-      <div className="workspace-header">
-        <h1>
-          {tender.data.reference} — {tender.data.title}
-        </h1>
+      <WorkspaceSummary tender={tender.data} plan={planDto} validation={validation} />
+
+      <div className="workspace-actionbar">
+        <Link className="button-link secondary-link" to="/tenders">
+          {t('workspace.backToTenders')}
+        </Link>
         {planDto && (
           <span className="revision-badge">
             {t('workspace.revision', { number: planDto.revisionNumber })}
@@ -238,60 +332,6 @@ export function TenderWorkspacePage() {
       )}
 
       <div className="workspace-content">
-        <aside className="workspace-sidebar">
-          <details className="panel" open={planDto === null}>
-            <summary>{t('workspace.panels.import')}</summary>
-            <ImportPanel tenderId={tenderId} onImported={refreshPlan} />
-          </details>
-
-          {revisionId !== null && (
-            <>
-              <details className="panel">
-                <summary>{t('workspace.panels.templates')}</summary>
-                <TemplatePanel revisionId={revisionId} chapters={chapters} onPlan={setPlan} />
-              </details>
-
-              <details className="panel">
-                <summary>{t('workspace.panels.windows')}</summary>
-                <WindowsPanel
-                  revisionId={revisionId}
-                  chapters={chapters}
-                  onChanged={refreshPlan}
-                />
-              </details>
-
-              <details className="panel" open={validation !== null}>
-                <summary>{t('workspace.panels.validation')}</summary>
-                <div className="panel-body">
-                  {validation === null ? (
-                    <p className="muted">{t('workspace.validation.empty')}</p>
-                  ) : validation.findings.length === 0 ? (
-                    <p className="muted">{t('workspace.validation.noFindings')}</p>
-                  ) : (
-                    <ul className="findings">
-                      {validation.findings.map((finding, index) => (
-                        <FindingRow
-                          key={`${finding.code}:${finding.taskId ?? 'plan'}:${index}`}
-                          finding={finding}
-                          onFocusTask={focusTask}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </details>
-
-              <details className="panel">
-                <summary>{t('workspace.panels.export')}</summary>
-                <ExportPanel
-                  revisionId={revisionId}
-                  defaultProjectStart={defaultProjectStart}
-                />
-              </details>
-            </>
-          )}
-        </aside>
-
         <div className="workspace-main">
           {ganttModel ? (
             <GanttChart
@@ -303,11 +343,46 @@ export function TenderWorkspacePage() {
             />
           ) : (
             <div className="workspace-empty">
-              <p>{t('workspace.noPlan')}</p>
-              <p className="muted">{t('workspace.noPlanHint')}</p>
+              <img src="/theme/workplan-studio.png" alt="" />
+              <div>
+                <p>{t('workspace.noPlan')}</p>
+                <p className="muted">{t('workspace.noPlanHint')}</p>
+                <button type="button" onClick={() => setActivePanel('import')}>
+                  {t('workspace.panels.import')}
+                </button>
+              </div>
             </div>
           )}
         </div>
+
+        <aside className="workspace-dock">
+          <div className="workspace-tabs">
+            {(
+              [
+                'import',
+                'templates',
+                'windows',
+                'links',
+                'validation',
+                'export',
+              ] satisfies PanelKey[]
+            ).map((panel) => (
+              <button
+                key={panel}
+                type="button"
+                className={effectivePanel === panel ? 'active' : ''}
+                disabled={revisionId === null && panel !== 'import'}
+                onClick={() => setActivePanel(panel)}
+              >
+                {t(`workspace.panels.${panel}`)}
+              </button>
+            ))}
+          </div>
+          <section className="panel workspace-panel">
+            <h2>{t(`workspace.panels.${effectivePanel}`)}</h2>
+            {renderPanel()}
+          </section>
+        </aside>
       </div>
     </div>
   )

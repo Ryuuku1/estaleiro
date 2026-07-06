@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useAuth } from './auth-context'
@@ -6,6 +6,17 @@ import { useAuth } from './auth-context'
 interface Feedback {
   kind: 'error' | 'info'
   text: string
+}
+
+function AuthFrame({ children }: { children: ReactNode }) {
+  return (
+    <section className="auth-shell">
+      <div className="auth-visual">
+        <img src="/theme/workplan-studio.png" alt="" />
+      </div>
+      {children}
+    </section>
+  )
 }
 
 export function LoginPage() {
@@ -22,10 +33,12 @@ export function LoginPage() {
 
   if (!configured) {
     return (
-      <section className="card auth-card">
-        <h1>{t('auth.title')}</h1>
-        <p className="notice">{t('auth.notConfigured')}</p>
-      </section>
+      <AuthFrame>
+        <section className="card auth-card">
+          <h1>{t('auth.title')}</h1>
+          <p className="notice">{t('auth.notConfigured')}</p>
+        </section>
+      </AuthFrame>
     )
   }
 
@@ -59,45 +72,47 @@ export function LoginPage() {
   }
 
   return (
-    <section className="card auth-card">
-      <h1>{t('auth.title')}</h1>
-      <form onSubmit={handleSignIn}>
-        <label>
-          {t('auth.email')}
-          <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
-            required
-          />
-        </label>
-        <label>
-          {t('auth.password')}
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
-            required
-            minLength={6}
-          />
-        </label>
-        {feedback && <p className={`feedback ${feedback.kind}`}>{feedback.text}</p>}
-        <div className="auth-actions">
-          <button type="submit" disabled={busy}>
-            {busy ? t('auth.busy') : t('auth.signIn')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy || email === '' || password === ''}
-            onClick={() => void handleSignUp()}
-          >
-            {t('auth.signUp')}
-          </button>
-        </div>
-      </form>
-    </section>
+    <AuthFrame>
+      <section className="card auth-card">
+        <h1>{t('auth.title')}</h1>
+        <form onSubmit={handleSignIn}>
+          <label>
+            {t('auth.email')}
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              required
+            />
+          </label>
+          <label>
+            {t('auth.password')}
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+              minLength={6}
+            />
+          </label>
+          {feedback && <p className={`feedback ${feedback.kind}`}>{feedback.text}</p>}
+          <div className="auth-actions">
+            <button type="submit" disabled={busy}>
+              {busy ? t('auth.busy') : t('auth.signIn')}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || email === '' || password === ''}
+              onClick={() => void handleSignUp()}
+            >
+              {t('auth.signUp')}
+            </button>
+          </div>
+        </form>
+      </section>
+    </AuthFrame>
   )
 }

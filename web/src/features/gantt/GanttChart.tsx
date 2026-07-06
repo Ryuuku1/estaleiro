@@ -11,7 +11,14 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { addDays, formatDate, formatDayMonth, formatDurationDays } from '../../lib/format'
+import {
+  addDays,
+  formatCurrency,
+  formatDate,
+  formatDayMonth,
+  formatDurationDays,
+  formatNumber,
+} from '../../lib/format'
 import type { TaskPatch } from '../../lib/estaleiro-api'
 import { visibleTasks, type GanttModel, type GanttTask } from './model'
 import { moveSelected, moveWithinSiblings, siblingOnPath } from './reorder'
@@ -19,13 +26,24 @@ import './gantt.css'
 
 const ROW_HEIGHT = 30
 const HEADER_HEIGHT = 50
-const DAY_WIDTH = 18
+const ZOOM_DAY_WIDTHS = [14, 18, 24, 32] as const
 const TAIL_DAYS = 7
 const AUTOSCROLL_EDGE = 44
 const AUTOSCROLL_SPEED = 12
 
-type ColumnKey = 'id' | 'article' | 'name' | 'duration' | 'start' | 'finish' | 'predecessors'
-type EditableField = 'name' | 'article' | 'duration'
+type ColumnKey =
+  | 'id'
+  | 'article'
+  | 'name'
+  | 'quantity'
+  | 'unit'
+  | 'unitPrice'
+  | 'totalPrice'
+  | 'duration'
+  | 'start'
+  | 'finish'
+  | 'predecessors'
+type EditableField = 'name' | 'article' | 'quantity' | 'unit' | 'unitPrice' | 'duration'
 
 interface Column {
   key: ColumnKey
@@ -36,7 +54,11 @@ interface Column {
 const columns: readonly Column[] = [
   { key: 'id', width: 46 },
   { key: 'article', width: 86, editable: 'article' },
-  { key: 'name', width: 300, editable: 'name' },
+  { key: 'name', width: 270, editable: 'name' },
+  { key: 'quantity', width: 74, editable: 'quantity' },
+  { key: 'unit', width: 54, editable: 'unit' },
+  { key: 'unitPrice', width: 88, editable: 'unitPrice' },
+  { key: 'totalPrice', width: 96 },
   { key: 'duration', width: 66, editable: 'duration' },
   { key: 'start', width: 82 },
   { key: 'finish', width: 82 },
@@ -47,8 +69,35 @@ const SELECT_WIDTH = 34
 const HANDLE_WIDTH = 26
 const baseGridWidth = columns.reduce((sum, column) => sum + column.width, 0)
 
-function TimelineBar({ task }: { task: GanttTask }) {
-  const left = task.startDay * DAY_WIDTH
+function TimelineBar({
+  task,
+  dayWidth,
+  editable,
+  resizeLabel,
+  startResizeLabel,
+  onAdjustTime,
+}: {
+  task: GanttTask
+  dayWidth: number
+  editable: boolean
+  resizeLabel: string
+  startResizeLabel: string
+  onAdjustTime?: (patch: Pick<TaskPatch, 'startDay' | 'durationDays'>) => void
+}) {
+  const [draftStartDay, setDraftStartDay] = useState<number | null>(null)
+  const [draftDuration, setDraftDuration] = useState<number | null>(null)
+  const draftStartRef = useRef<number | null>(null)
+  const draftDurationRef = useRef<number | null>(null)
+  const resize = useRef<{
+    pointerId: number
+    edge: 'start' | 'finish'
+    originX: number
+    startDay: number
+    durationDays: number
+  } | null>(null)
+  const startDay = draftStartDay ?? task.startDay
+  const left = startDay * dayWidth
+  const duration = draftDuration ?? task.dur
   const title = `${task.name} — ${formatDate(task.start)}${
     task.milestone ? '' : ` → ${formatDate(task.finish)}`
   }`
@@ -63,16 +112,94 @@ function TimelineBar({ task }: { task: GanttTask }) {
     )
   }
 
-  const width = Math.max(task.dur * DAY_WIDTH, 3)
+  const width = Math.max(duration * dayWidth, 3)
   if (task.summary) {
     return <div className="gantt-bar-summary" style={{ left, width }} title={title} />
   }
+
+  function startResize(event: ReactPointerEvent<HTMLButtonElement>, edge: 'start' | 'finish') {
+    if (!editable || !onAdjustTime) return
+    event.preventDefault()
+    event.stopPropagation()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    resize.current = {
+      pointerId: event.pointerId,
+      edge,
+      originX: event.clientX,
+      startDay: task.startDay,
+      durationDays: task.dur,
+    }
+  }
+
+  function moveResize(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!resize.current || resize.current.pointerId !== event.pointerId) return
+    const deltaDays = Math.round((event.clientX - resize.current.originX) / dayWidth)
+    const finishDay = resize.current.startDay + resize.current.durationDays
+    const nextStart =
+      resize.current.edge === 'start'
+        ? Math.max(0, Math.min(finishDay - 1, resize.current.startDay + deltaDays))
+        : resize.current.startDay
+    const nextDuration =
+      resize.current.edge === 'start'
+        ? finishDay - nextStart
+        : Math.max(1, resize.current.durationDays + deltaDays)
+    draftStartRef.current = nextStart
+    draftDurationRef.current = nextDuration
+    setDraftStartDay(nextStart)
+    setDraftDuration(nextDuration)
+  }
+
+  function finishResize(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!resize.current || resize.current.pointerId !== event.pointerId) return
+    const nextStart = draftStartRef.current ?? task.startDay
+    const nextDuration = draftDurationRef.current ?? task.dur
+    resize.current = null
+    draftStartRef.current = null
+    draftDurationRef.current = null
+    setDraftStartDay(null)
+    setDraftDuration(null)
+    if (nextStart !== task.startDay || nextDuration !== task.dur) {
+      onAdjustTime?.({ startDay: nextStart, durationDays: nextDuration })
+    }
+  }
+
   return (
     <div
-      className={task.critical ? 'gantt-bar critical' : 'gantt-bar'}
+      className={[
+        'gantt-bar',
+        task.critical ? 'critical' : '',
+        draftDuration !== null ? 'resizing' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={{ left, width }}
       title={title}
-    />
+    >
+      {editable && onAdjustTime && (
+        <>
+          <button
+            type="button"
+            className="gantt-bar-resize start"
+            aria-label={startResizeLabel}
+            title={startResizeLabel}
+            onPointerDown={(event) => startResize(event, 'start')}
+            onPointerMove={moveResize}
+            onPointerUp={finishResize}
+            onPointerCancel={finishResize}
+          />
+          <button
+            type="button"
+            className="gantt-bar-resize finish"
+            aria-label={resizeLabel}
+            title={resizeLabel}
+            onPointerDown={(event) => startResize(event, 'finish')}
+            onPointerMove={moveResize}
+            onPointerUp={finishResize}
+            onPointerCancel={finishResize}
+          />
+        </>
+      )}
+    </div>
   )
 }
 
@@ -125,10 +252,26 @@ export function GanttChart({
   const [edit, setEdit] = useState<EditState | null>(null)
   const [draggingId, setDraggingId] = useState<number | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
+  const [search, setSearch] = useState('')
+  const [criticalOnly, setCriticalOnly] = useState(false)
+  const [zoomIndex, setZoomIndex] = useState(1)
 
+  const dayWidth = ZOOM_DAY_WIDTHS[zoomIndex]
   const gridWidth = baseGridWidth + (editable ? SELECT_WIDTH + HANDLE_WIDTH : 0)
 
-  const rows = useMemo(() => visibleTasks(model.tasks, collapsed), [model, collapsed])
+  const visibleRows = useMemo(() => visibleTasks(model.tasks, collapsed), [model, collapsed])
+  const rows = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase()
+    return visibleRows.filter((row) => {
+      if (criticalOnly && !row.critical) return false
+      if (!query) return true
+      return (
+        row.name.toLocaleLowerCase().includes(query) ||
+        String(row.id).includes(query) ||
+        (row.articleCode?.toLocaleLowerCase().includes(query) ?? false)
+      )
+    })
+  }, [criticalOnly, search, visibleRows])
   const summaryIds = useMemo(
     () => model.tasks.filter((task) => task.hasChildren).map((task) => task.id),
     [model],
@@ -138,8 +281,8 @@ export function GanttChart({
     [model],
   )
 
-  const chartDays = model.totalDays + TAIL_DAYS
-  const chartWidth = chartDays * DAY_WIDTH
+  const chartDays = Math.max(1, model.totalDays + TAIL_DAYS)
+  const chartWidth = chartDays * dayWidth
 
   const weekCells = useMemo(() => {
     const cells: Array<{ key: number; width: number; label: string }> = []
@@ -147,12 +290,12 @@ export function GanttChart({
       const days = Math.min(7, chartDays - week * 7)
       cells.push({
         key: week,
-        width: days * DAY_WIDTH,
+        width: days * dayWidth,
         label: formatDayMonth(addDays(model.day0, week * 7)),
       })
     }
     return cells
-  }, [model, chartDays])
+  }, [model, chartDays, dayWidth])
 
   const dayCells = useMemo(
     () =>
@@ -240,10 +383,17 @@ export function GanttChart({
       if (value && value !== task.name) onEditTask(task.id, { name: value })
     } else if (field === 'article') {
       if (value !== (task.articleCode ?? '')) onEditTask(task.id, { articleCode: value })
+    } else if (field === 'unit') {
+      if (value !== (task.unit ?? '')) onEditTask(task.id, { unit: value })
     } else {
       const parsed = Number(value.replace(',', '.'))
-      if (Number.isFinite(parsed) && parsed >= 0 && parsed !== task.dur) {
+      if (!Number.isFinite(parsed) || parsed < 0) return
+      if (field === 'duration' && parsed !== task.dur) {
         onEditTask(task.id, { durationDays: parsed })
+      } else if (field === 'quantity' && parsed !== (task.quantity ?? 0)) {
+        onEditTask(task.id, { quantity: parsed })
+      } else if (field === 'unitPrice' && parsed !== (task.unitPrice ?? 0)) {
+        onEditTask(task.id, { unitPrice: parsed })
       }
     }
   }
@@ -333,6 +483,16 @@ export function GanttChart({
         return String(task.id)
       case 'article':
         return task.articleCode ?? ''
+      case 'quantity':
+        return task.quantity == null
+          ? ''
+          : formatNumber(task.quantity, Number.isInteger(task.quantity) ? 0 : 2)
+      case 'unit':
+        return task.unit ?? ''
+      case 'unitPrice':
+        return task.unitPrice == null ? '' : formatCurrency(task.unitPrice)
+      case 'totalPrice':
+        return task.totalPrice == null ? '' : formatCurrency(task.totalPrice)
       case 'duration':
         return task.milestone ? '' : formatDurationDays(task.dur)
       case 'start':
@@ -349,6 +509,9 @@ export function GanttChart({
   function editableValue(task: GanttTask, field: EditableField): string {
     if (field === 'name') return task.name
     if (field === 'article') return task.articleCode ?? ''
+    if (field === 'unit') return task.unit ?? ''
+    if (field === 'quantity') return task.quantity == null ? '' : String(task.quantity)
+    if (field === 'unitPrice') return task.unitPrice == null ? '' : String(task.unitPrice)
     return task.dur ? String(task.dur) : ''
   }
 
@@ -401,6 +564,46 @@ export function GanttChart({
           </div>
         )}
 
+        <div className="gantt-toolbar-group gantt-toolbar-search">
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('plan.search')}
+            aria-label={t('plan.search')}
+          />
+          <label className="gantt-toggle">
+            <input
+              type="checkbox"
+              checked={criticalOnly}
+              onChange={(event) => setCriticalOnly(event.target.checked)}
+            />
+            {t('plan.filterCritical')}
+          </label>
+        </div>
+
+        <div className="gantt-toolbar-group" aria-label={t('plan.zoom')}>
+          <button
+            type="button"
+            className="secondary tiny"
+            disabled={zoomIndex === 0}
+            onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
+            title={t('plan.zoomOut')}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className="secondary tiny"
+            disabled={zoomIndex === ZOOM_DAY_WIDTHS.length - 1}
+            onClick={() =>
+              setZoomIndex((index) => Math.min(ZOOM_DAY_WIDTHS.length - 1, index + 1))
+            }
+            title={t('plan.zoomIn')}
+          >
+            +
+          </button>
+        </div>
+
         <span className="gantt-count">
           {t('plan.taskCount', { visible: rows.length, total: model.tasks.length })}
         </span>
@@ -415,7 +618,7 @@ export function GanttChart({
       <div
         className="gantt-scroll"
         ref={scrollRef}
-        style={{ '--week-width': `${DAY_WIDTH * 7}px` } as CSSProperties}
+        style={{ '--week-width': `${dayWidth * 7}px` } as CSSProperties}
       >
         <div style={{ width: gridWidth + chartWidth, position: 'relative' }}>
           <div className="gantt-header" style={{ height: HEADER_HEIGHT }}>
@@ -449,7 +652,7 @@ export function GanttChart({
               </div>
               <div className="gantt-days">
                 {dayCells.map((cell) => (
-                  <div key={cell.key} className="gantt-day" style={{ width: DAY_WIDTH }}>
+                  <div key={cell.key} className="gantt-day" style={{ width: dayWidth }}>
                     {cell.label}
                   </div>
                 ))}
@@ -573,7 +776,13 @@ export function GanttChart({
                         editable &&
                         column.editable &&
                         onEditTask &&
-                        !(column.editable === 'duration' && (task.summary || task.milestone))
+                        !(
+                          (column.editable === 'duration' && (task.summary || task.milestone)) ||
+                          ((column.editable === 'quantity' ||
+                            column.editable === 'unit' ||
+                            column.editable === 'unitPrice') &&
+                            task.summary)
+                        )
 
                       return (
                         <div
@@ -590,7 +799,11 @@ export function GanttChart({
                           {isEditing ? (
                             <InlineInput
                               initial={editableValue(task, column.editable!)}
-                              numeric={column.editable === 'duration'}
+                              numeric={
+                                column.editable === 'duration' ||
+                                column.editable === 'quantity' ||
+                                column.editable === 'unitPrice'
+                              }
                               onCommit={(value) => commitEdit(task, column.editable!, value)}
                               onCancel={() => setEdit(null)}
                             />
@@ -602,7 +815,18 @@ export function GanttChart({
                     })}
                   </div>
                   <div className="gantt-timeline-cell" style={{ width: chartWidth }}>
-                    <TimelineBar task={task} />
+                    <TimelineBar
+                      task={task}
+                      dayWidth={dayWidth}
+                      editable={editable && !!onEditTask && !task.milestone}
+                      resizeLabel={t('plan.resizeDuration')}
+                      startResizeLabel={t('plan.resizeStart')}
+                      onAdjustTime={
+                        editable && onEditTask && !task.summary && !task.milestone
+                          ? (patch) => onEditTask(task.id, patch)
+                          : undefined
+                      }
+                    />
                   </div>
                 </div>
               )

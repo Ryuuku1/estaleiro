@@ -21,6 +21,7 @@ public sealed class PlanTaskConfiguration : IEntityTypeConfiguration<PlanTask>
         builder.Property(t => t.ArticleCode).HasColumnName("article_code").HasMaxLength(64);
         builder.Property(t => t.Quantity).HasColumnName("quantity").HasPrecision(18, 3);
         builder.Property(t => t.Unit).HasColumnName("unit").HasMaxLength(16);
+        builder.Property(t => t.UnitPrice).HasColumnName("unit_price").HasPrecision(18, 2);
         builder.Property(t => t.DurationWm).HasColumnName("duration_wm");
         builder.Property(t => t.IsMilestone).HasColumnName("is_milestone");
         builder.Property(t => t.MilestoneKind)

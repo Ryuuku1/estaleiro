@@ -78,6 +78,9 @@ public static class PlanDomainFactory
                 predsBySucc.TryGetValue(t.DocId, out var preds) ? preds : [],
                 isMilestone: isMilestone,
                 milestoneKind: t.MilestoneKind ?? MilestoneKind.Start,
+                constraint: t.Pinned && t.ScheduledStartWm is int startWm
+                    ? TaskConstraint.StartNoEarlierThan(startWm)
+                    : TaskConstraint.Asap,
                 children: childIdx[i].Select(c => nodes[c]).ToArray());
         }
 

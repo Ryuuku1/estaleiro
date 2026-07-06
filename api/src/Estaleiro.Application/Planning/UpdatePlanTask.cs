@@ -35,10 +35,20 @@ public sealed class UpdatePlanTask(IPlanRepository repository)
             }
         }
 
-        var durationOverrides = durationWm is int wm
-            ? new Dictionary<int, int> { [taskDocId] = wm }
-            : [];
-        var updatedTasks = PlanSchedulingHelper.WithDurations(snapshot.Tasks, durationOverrides);
+        int? startWm = request.StartDay is double startDay ? PlanDtoMapper.DaysToWm(startDay) : null;
+        var nextDurationWm = durationWm ?? task.DurationWm;
+        var pinsTask = startWm is not null || request.Pinned == true;
+        var updatedTasks = snapshot.Tasks
+            .Select(t => t.DocId == taskDocId
+                ? t with
+                {
+                    DurationWm = nextDurationWm,
+                    Pinned = request.Pinned ?? (pinsTask || t.Pinned),
+                    ScheduledStartWm = startWm ?? t.ScheduledStartWm,
+                    ScheduledFinishWm = startWm is int s ? s + nextDurationWm : t.ScheduledFinishWm,
+                }
+                : t)
+            .ToList();
         var scheduleWrites = PlanSchedulingHelper.ComputeScheduleWrites(updatedTasks, snapshot.Links);
 
         var writes = scheduleWrites
@@ -54,6 +64,8 @@ public sealed class UpdatePlanTask(IPlanRepository repository)
                     Quantity = request.Quantity,
                     SetUnit = request.Unit is not null,
                     Unit = string.IsNullOrWhiteSpace(request.Unit) ? null : request.Unit.Trim(),
+                    SetUnitPrice = request.UnitPrice is not null,
+                    UnitPrice = request.UnitPrice,
                 }
                 : w)
             .ToList();

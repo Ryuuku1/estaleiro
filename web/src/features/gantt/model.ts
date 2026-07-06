@@ -30,6 +30,10 @@ export interface GanttTask {
   level: number
   name: string
   articleCode: string | null
+  quantity: number | null
+  unit: string | null
+  unitPrice: number | null
+  totalPrice: number | null
   summary: boolean
   milestone: boolean
   startDay: number
@@ -96,6 +100,10 @@ export function toGanttModel(dto: PlanFixtureDto): GanttModel {
       level: task.level,
       name: task.name,
       articleCode: null,
+      quantity: null,
+      unit: null,
+      unitPrice: null,
+      totalPrice: null,
       summary: task.summary,
       milestone: task.milestone,
       startDay: task.start_day,
@@ -157,6 +165,10 @@ export function planToGanttModel(plan: PlanDto, fallbackDay0: Date): GanttModel 
       level: task.outlineLevel + levelShift,
       name: task.name,
       articleCode: task.articleCode ?? null,
+      quantity: task.quantity ?? null,
+      unit: task.unit ?? null,
+      unitPrice: task.unitPrice ?? null,
+      totalPrice: task.totalPrice ?? null,
       summary: task.isSummary,
       milestone: task.isMilestone,
       startDay,

@@ -44,6 +44,7 @@ public sealed class CrudRoundTripTests(PostgresFixture fixture)
         {
             Id = Guid.NewGuid(),
             RevisionId = revision.Id,
+            DocId = 1,
             OrderIndex = 1,
             OutlineLevel = 1,
             Name = "DEMOLIÇÕES",
@@ -54,6 +55,7 @@ public sealed class CrudRoundTripTests(PostgresFixture fixture)
         {
             Id = Guid.NewGuid(),
             RevisionId = revision.Id,
+            DocId = 2,
             ParentId = chapter.Id,
             OrderIndex = 2,
             OutlineLevel = 2,
@@ -61,6 +63,7 @@ public sealed class CrudRoundTripTests(PostgresFixture fixture)
             ArticleCode = "1.1.1",
             Quantity = 152.375m,
             Unit = "m2",
+            UnitPrice = 12.34m,
             DurationWm = 10 * 480,
             ScheduledStartWm = 0,
             ScheduledFinishWm = 10 * 480,
@@ -71,6 +74,7 @@ public sealed class CrudRoundTripTests(PostgresFixture fixture)
         {
             Id = Guid.NewGuid(),
             RevisionId = revision.Id,
+            DocId = 3,
             ParentId = chapter.Id,
             OrderIndex = 3,
             OutlineLevel = 2,
@@ -78,6 +82,7 @@ public sealed class CrudRoundTripTests(PostgresFixture fixture)
             ArticleCode = "1.1.2",
             Quantity = 85m,
             Unit = "m3",
+            UnitPrice = 24.5m,
             DurationWm = 20 * 480,
             Pinned = true,
         };
@@ -85,6 +90,7 @@ public sealed class CrudRoundTripTests(PostgresFixture fixture)
         {
             Id = Guid.NewGuid(),
             RevisionId = revision.Id,
+            DocId = 4,
             OrderIndex = 4,
             OutlineLevel = 1,
             Name = "CONCLUSÃO DA EMPREITADA",
@@ -141,6 +147,7 @@ public sealed class CrudRoundTripTests(PostgresFixture fixture)
             var loadedLeafA = loadedRevision.Tasks.Single(t => t.ArticleCode == "1.1.1");
             Assert.Equal(152.375m, loadedLeafA.Quantity);
             Assert.Equal("m2", loadedLeafA.Unit);
+            Assert.Equal(12.34m, loadedLeafA.UnitPrice);
             Assert.True(loadedLeafA.IsCritical);
             Assert.Equal(0, loadedLeafA.TotalSlackWm);
 

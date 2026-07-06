@@ -160,6 +160,7 @@ public sealed class BoqImportHandler(
                 ArticleCode = string.IsNullOrEmpty(row.Article) ? null : row.Article,
                 Quantity = row.Quantity,
                 Unit = row.Unit,
+                UnitPrice = row.UnitPrice,
                 DurationWm = mpd, // default 1 day; refined by distribution / rendimento later
                 IsMilestone = false,
                 IsSummary = false,

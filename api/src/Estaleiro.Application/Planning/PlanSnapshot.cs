@@ -17,6 +17,7 @@ public sealed record PlanTaskSnapshot(
     string? ArticleCode,
     decimal? Quantity,
     string? Unit,
+    decimal? UnitPrice,
     int DurationWm,
     bool IsMilestone,
     MilestoneKind? MilestoneKind,
@@ -90,6 +91,10 @@ public sealed record PlanTaskWrite
     public bool SetUnit { get; init; }
 
     public string? Unit { get; init; }
+
+    public bool SetUnitPrice { get; init; }
+
+    public decimal? UnitPrice { get; init; }
 }
 
 /// <summary>An atomic batch of plan mutations, persisted in one transaction with an audit entry.</summary>

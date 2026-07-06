@@ -62,6 +62,8 @@ export interface TaskDto {
   articleCode?: string | null
   quantity?: number | null
   unit?: string | null
+  unitPrice?: number | null
+  totalPrice?: number | null
   durationDays: number
   isMilestone: boolean
   isSummary: boolean
@@ -260,10 +262,12 @@ export function validatePlan(revisionId: string): Promise<ValidationResult> {
 export interface TaskPatch {
   name?: string
   durationDays?: number
+  startDay?: number
   pinned?: boolean
   articleCode?: string
   quantity?: number
   unit?: string
+  unitPrice?: number
 }
 
 export function updateTask(
