@@ -20,14 +20,15 @@ public sealed class SupabaseClaimsTransformer : IClaimsTransformation
     {
         ArgumentNullException.ThrowIfNull(principal);
 
-        if (principal.Identity is not ClaimsIdentity { IsAuthenticated: true } identity
-            || identity.HasClaim(claim => claim.Type == identity.RoleClaimType))
+        if (principal.Identity is not ClaimsIdentity { IsAuthenticated: true })
         {
             return Task.FromResult(principal);
         }
 
         var role = ExtractRole(principal);
-        if (role is null)
+        // Note: Supabase tokens always carry a top-level role="authenticated" claim, so the guard
+        // must check for THIS app role specifically (idempotency), not for any role claim at all.
+        if (role is null || principal.IsInRole(role))
         {
             return Task.FromResult(principal);
         }

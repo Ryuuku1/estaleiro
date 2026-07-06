@@ -1,3 +1,4 @@
+using System.Text;
 using Estaleiro.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,4 +30,80 @@ public sealed class EstaleiroDbContext(DbContextOptions<EstaleiroDbContext> opti
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         => modelBuilder.ApplyConfigurationsFromAssembly(typeof(EstaleiroDbContext).Assembly);
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ScrubInvalidUtf16();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        ScrubInvalidUtf16();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// Belt-and-suspenders guarantee (§NFR): no string column ever persists invalid UTF-16. Some
+    /// .mpp text arrives from MPXJ.Net with unpaired surrogates (irrecoverable decode loss); left in
+    /// place they crash System.Text.Json on any later read. We replace unpaired surrogates and the
+    /// replacement char with '?' across every modified string property before the write.
+    /// </summary>
+    private void ScrubInvalidUtf16()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+            {
+                continue;
+            }
+
+            foreach (var property in entry.Properties)
+            {
+                if (property.CurrentValue is string value
+                    && NeedsScrub(value)
+                    && (entry.State == EntityState.Added || property.IsModified))
+                {
+                    property.CurrentValue = Scrub(value);
+                }
+            }
+        }
+    }
+
+    private static bool NeedsScrub(string value)
+    {
+        foreach (var c in value)
+        {
+            if (char.IsSurrogate(c) || c == '�')
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string Scrub(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+            {
+                builder.Append(c).Append(value[++i]);
+            }
+            else if (char.IsSurrogate(c) || c == '�')
+            {
+                builder.Append('?');
+            }
+            else
+            {
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString();
+    }
 }

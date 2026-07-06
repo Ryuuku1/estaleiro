@@ -5,6 +5,7 @@ using Estaleiro.Application.Storage;
 using Estaleiro.Domain.Scheduling;
 using Estaleiro.Infrastructure.Persistence;
 using Estaleiro.Infrastructure.Persistence.Entities;
+using Estaleiro.Infrastructure.ProjectFiles;
 using Estaleiro.Infrastructure.Templates;
 using Estaleiro.Application.Abstractions;
 
@@ -97,7 +98,7 @@ public sealed class TemplateExtractHandler(
             .ToDictionary(
                 g => g.Key,
                 g => g.Select(l => new TemplateLinkJson(
-                    nameByUid[l.PredecessorUid],
+                    MpxjProjectFileReader.SanitizeForJson(nameByUid[l.PredecessorUid]),
                     l.Type.ToAbbreviation(),
                     (double)l.LagWorkingMinutes / mpd)).ToList());
 
@@ -123,7 +124,7 @@ public sealed class TemplateExtractHandler(
                 Id = Guid.CreateVersion7(),
                 TemplateId = template.Id,
                 OrderIndex = order++,
-                Name = chapter.Name,
+                Name = MpxjProjectFileReader.SanitizeForJson(chapter.Name),
                 StartDay = startDay,
                 DurationDays = durationDays,
                 LinksJson = JsonSerializer.Serialize(links),

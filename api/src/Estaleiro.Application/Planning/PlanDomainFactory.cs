@@ -67,12 +67,16 @@ public static class PlanDomainFactory
         for (var i = n - 1; i >= 0; i--)
         {
             var t = tasks[i];
+            // A row with children is a summary; the milestone flag never wins over structure
+            // (imported files sometimes flag zero-duration summary/total rows as milestones).
+            var hasChildren = childIdx[i].Count > 0;
+            var isMilestone = t.IsMilestone && !hasChildren;
             nodes[i] = new DomainPlanTask(
                 t.DocId,
                 t.Name,
-                t.IsMilestone ? 0 : t.DurationWm,
+                isMilestone ? 0 : t.DurationWm,
                 predsBySucc.TryGetValue(t.DocId, out var preds) ? preds : [],
-                isMilestone: t.IsMilestone,
+                isMilestone: isMilestone,
                 milestoneKind: t.MilestoneKind ?? MilestoneKind.Start,
                 children: childIdx[i].Select(c => nodes[c]).ToArray());
         }
@@ -110,8 +114,12 @@ public static class PlanDomainFactory
 
         WbsNode Build(PlanTaskSnapshot row)
         {
+            // Exclude only LEAF milestones (0-duration markers). A row with children is a summary
+            // even if the imported file flags it as a milestone (a budget "total row" artifact, §5),
+            // so it must stay in the tree or its leaves would never be distributed.
             var children = childrenByParent.TryGetValue(row.DocId, out var kids)
-                ? kids.Where(k => !k.IsMilestone).Select(Build).ToArray()
+                ? kids.Where(k => !k.IsMilestone || childrenByParent.ContainsKey(k.DocId))
+                    .Select(Build).ToArray()
                 : [];
             return new WbsNode(row.DocId, row.Name, children);
         }

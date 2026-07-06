@@ -66,6 +66,13 @@ public sealed class ProjectFilePlanImporter(EstaleiroDbContext dbContext, IClock
             var id = Guid.CreateVersion7();
             idToGuid[task.Uid] = id;
 
+            // MS Project auto-flags every 0-duration row as a milestone, so a budget/BOQ import
+            // arrives with thousands of "milestone" line items that are really schedulable
+            // activities (they get durations from distribution). Only keep the milestone flag for
+            // rows whose name actually signals a milestone (§5 markers); otherwise import as an
+            // activity so the distributor can size it.
+            var isMilestone = task.IsMilestone && !task.IsSummary && IsGenuineMilestone(task.Name);
+
             dbContext.PlanTasks.Add(new PlanTask
             {
                 Id = id,
@@ -79,7 +86,7 @@ public sealed class ProjectFilePlanImporter(EstaleiroDbContext dbContext, IClock
                 Quantity = ParseQuantity(task.CustomFields.Quantidade),
                 Unit = task.CustomFields.Unidade,
                 DurationWm = task.DurationWorkingMinutes,
-                IsMilestone = task.IsMilestone,
+                IsMilestone = isMilestone,
                 IsSummary = task.IsSummary,
             });
 
@@ -107,6 +114,23 @@ public sealed class ProjectFilePlanImporter(EstaleiroDbContext dbContext, IClock
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return new ProjectFileImportResult(revision.Id, model.Tasks.Count, linkCount);
+    }
+
+    private static readonly string[] MilestoneKeywords =
+    [
+        "marco", "inicio", "início", "conclus", "consigna", "adjudica",
+        "receção", "rececao", "recepção", "total da empreitada", "fim da",
+    ];
+
+    /// <summary>
+    /// True when a zero-duration row's name signals a genuine schedule milestone (§5 markers),
+    /// as opposed to a BOQ line item that MS Project auto-flagged as a milestone for having no
+    /// duration.
+    /// </summary>
+    private static bool IsGenuineMilestone(string name)
+    {
+        var lower = name.ToLowerInvariant();
+        return MilestoneKeywords.Any(k => lower.Contains(k, StringComparison.Ordinal));
     }
 
     private static decimal? ParseQuantity(string? raw)

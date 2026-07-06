@@ -1,3 +1,4 @@
+using System.Text;
 using Estaleiro.Application.Ports.ProjectFiles;
 using MPXJ.Net;
 using LinkType = Estaleiro.Domain.Scheduling.LinkType;
@@ -96,11 +97,11 @@ public sealed class MpxjProjectFileReader : IProjectFileReader
 
         var duration1 = task.GetDuration(1);
         var customFields = new ProjectFileCustomFields(
-            Quantidade: task.GetText(1),
-            Unidade: task.GetText(2),
-            Artigo: task.GetText(6),
-            RendimentoEquipaDia: task.GetText(7),
-            RendimentoCalculadoDia: task.GetText(14),
+            Quantidade: RepairText(task.GetText(1)),
+            Unidade: RepairText(task.GetText(2)),
+            Artigo: RepairText(task.GetText(6)),
+            RendimentoEquipaDia: RepairText(task.GetText(7)),
+            RendimentoCalculadoDia: RepairText(task.GetText(14)),
             DurCalc: task.GetNumber(1),
             RendCalc: task.GetNumber(2),
             TrabalhoDiasUteisWm: duration1 is null ? null : ToWorkingMinutes(duration1, properties));
@@ -109,7 +110,7 @@ public sealed class MpxjProjectFileReader : IProjectFileReader
             uid,
             task.ID ?? uid,
             task.OutlineLevel ?? 0,
-            task.Name ?? "",
+            RepairText(task.Name) ?? "",
             ToWorkingMinutes(task.Duration, properties),
             task.Milestone,
             task.Summary,
@@ -147,7 +148,8 @@ public sealed class MpxjProjectFileReader : IProjectFileReader
             }
 
             resources.Add(new ProjectFileResource(
-                resource.UniqueID ?? 0, resource.Name, resource.Group, resource.MaxUnits));
+                resource.UniqueID ?? 0, RepairText(resource.Name) ?? "", RepairText(resource.Group),
+                resource.MaxUnits));
         }
 
         if (placeholders > 0)
@@ -304,6 +306,132 @@ public sealed class MpxjProjectFileReader : IProjectFileReader
         is TimeUnit.ElapsedMinutes or TimeUnit.ElapsedHours or TimeUnit.ElapsedDays
         or TimeUnit.ElapsedWeeks or TimeUnit.ElapsedMonths or TimeUnit.ElapsedYears
         or TimeUnit.ElapsedPercent;
+
+    private static readonly UTF8Encoding StrictUtf8 = new(
+        encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>
+    /// CP1252 → byte reverse map for the 0x80–0x9F range, where Windows-1252 differs from Latin-1
+    /// (e.g. 0x8A decodes to U+0160 'Š'). Needed to reverse MPXJ's CP1252 mojibake byte-for-byte.
+    /// </summary>
+    private static readonly Dictionary<char, byte> Cp1252HighBytes = new()
+    {
+        ['€'] = 0x80, ['‚'] = 0x82, ['ƒ'] = 0x83, ['„'] = 0x84,
+        ['…'] = 0x85, ['†'] = 0x86, ['‡'] = 0x87, ['ˆ'] = 0x88,
+        ['‰'] = 0x89, ['Š'] = 0x8A, ['‹'] = 0x8B, ['Œ'] = 0x8C,
+        ['Ž'] = 0x8E, ['‘'] = 0x91, ['’'] = 0x92, ['“'] = 0x93,
+        ['”'] = 0x94, ['•'] = 0x95, ['–'] = 0x96, ['—'] = 0x97,
+        ['˜'] = 0x98, ['™'] = 0x99, ['š'] = 0x9A, ['›'] = 0x9B,
+        ['œ'] = 0x9C, ['ž'] = 0x9E, ['Ÿ'] = 0x9F,
+    };
+
+    /// <summary>
+    /// Repairs the "UTF-8 bytes read as CP1252/Latin-1" mojibake MPXJ produces for some .mpp text
+    /// (e.g. "ÁGUA" arriving as U+00C3 U+DC81…): each source byte became a Latin-1 char (0x80–0xFF),
+    /// a CP1252-specific char (0x80–0x9F, some > U+00FF), or a surrogate-escaped char (U+DC80–U+DCFF).
+    /// We rebuild the byte sequence and strict-UTF-8 decode it; if that is not valid UTF-8 (i.e. the
+    /// string was already correct, as from MSPDI XML) the reconstruction throws or bails and we return
+    /// the original, only stripping lone surrogates so the value is always valid UTF-16 for JSON.
+    /// </summary>
+    internal static string? RepairText(string? value)
+        => value is null ? null : SanitizeForJson(RepairCore(value));
+
+    private static string RepairCore(string value)
+    {
+        if (value.Length == 0 || !value.Any(c => c > 0x7F))
+        {
+            return value;
+        }
+
+        try
+        {
+            var bytes = new byte[value.Length];
+            for (var i = 0; i < value.Length; i++)
+            {
+                var c = value[i];
+                if (c <= 0xFF)
+                {
+                    bytes[i] = (byte)c;
+                }
+                else if (c is >= (char)0xDC80 and <= (char)0xDCFF)
+                {
+                    bytes[i] = (byte)(c & 0xFF);
+                }
+                else if (Cp1252HighBytes.TryGetValue(c, out var cp1252Byte))
+                {
+                    bytes[i] = cp1252Byte;
+                }
+                else
+                {
+                    // A genuine (already-correct) non-Latin char — not the mojibake pattern.
+                    return StripLoneSurrogates(value);
+                }
+            }
+
+            return StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            return StripLoneSurrogates(value);
+        }
+    }
+
+    /// <summary>Replaces any unpaired surrogate or replacement char with '?', guaranteeing valid UTF-16 for JSON.</summary>
+    internal static string SanitizeForJson(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return value ?? "";
+        }
+
+        var builder = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+            {
+                builder.Append(c).Append(value[++i]);
+            }
+            else if (char.IsSurrogate(c) || c == '�')
+            {
+                builder.Append('?');
+            }
+            else
+            {
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private static string StripLoneSurrogates(string value)
+    {
+        if (!value.Any(char.IsSurrogate))
+        {
+            return value;
+        }
+
+        var builder = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+            {
+                builder.Append(c).Append(value[++i]);
+            }
+            else if (!char.IsSurrogate(c))
+            {
+                builder.Append(c);
+            }
+            else
+            {
+                builder.Append('�');
+            }
+        }
+
+        return builder.ToString();
+    }
 
     private static HashSet<string> FieldNames(params IFieldType[] fields)
         => fields.Select(f => f.ToString() ?? "").ToHashSet(StringComparer.Ordinal);
