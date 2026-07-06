@@ -1,0 +1,6 @@
+# Test-project overrides (inherits the repo root .editorconfig).
+[*.cs]
+# xunit convention: test method names read as sentences with underscores.
+dotnet_diagnostic.CA1707.severity = none
+# Inline expected-value arrays in asserts are idiomatic in tests.
+dotnet_diagnostic.CA1861.severity = none

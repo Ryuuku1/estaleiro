@@ -1,0 +1,11 @@
+{
+  "name": "estaleiro-web",
+  "compatibility_date": "2026-07-06",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+  // Optional later hardening (§6.1): same-origin /api/* proxy Worker to the
+  // Render origin with "run_worker_first": ["/api/*"] — kills CORS, hides the
+  // Render URL. Decide once custom domains exist (§13.4).
+}

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    name: API — build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore api/Estaleiro.slnx
+      - name: Build (warnings are errors)
+        run: dotnet build api/Estaleiro.slnx -c Release --no-restore
+      - name: Test (Domain + Application)
+        run: |
+          dotnet test api/tests/Estaleiro.Domain.Tests -c Release --no-build
+          dotnet test api/tests/Estaleiro.Application.Tests -c Release --no-build
+      - name: Test (Infrastructure — Testcontainers + round-trip harness)
+        # Real client fixtures are not in the repo (anonymization pending, §13.6);
+        # fixture-dependent tests self-skip when ESTALEIRO_FIXTURES is absent.
+        run: dotnet test api/tests/Estaleiro.Infrastructure.Tests -c Release --no-build
+
+  web:
+    name: Web — lint, typecheck, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc -b
+      - run: npm run build

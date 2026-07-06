@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: estaleiro-api
+    runtime: docker                # .NET has no native runtime on Render — Docker required
+    region: frankfurt              # EU / GDPR; must match Supabase EU region choice
+    plan: standard                 # 2 GB RAM / 1 CPU — minimum for MPXJ.Net (IKVM); paid ⇒ always-on
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass  # deploy on push to main only after CI is green
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__Default
+        sync: false                # Supavisor SESSION pooler string — set in dashboard
+      - key: Supabase__Url
+        sync: false
+      - key: Supabase__Issuer
+        sync: false
+      - key: Supabase__Audience
+        value: authenticated
+      - key: Supabase__ServiceRoleKey
+        sync: false
+      - key: Supabase__ExportsBucket
+        value: exports
+      - key: Supabase__ImportsBucket
+        value: imports
+      - key: Cors__AllowedOrigins__0
+        sync: false

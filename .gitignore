@@ -1,0 +1,35 @@
+# --- Real client files (anonymization sign-off pending — §13.6) ---
+# Root-anchored: web/public/fixtures/ (anonymized) IS committed.
+/fixtures/
+
+# --- Secrets / env ---
+.env
+.env.*
+!.env.example
+web/.dev.vars
+web/.env.local
+**/appsettings.*.local.json
+
+# --- .NET ---
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+TestResults/
+coverage*/
+
+# --- Node ---
+node_modules/
+web/dist/
+*.tsbuildinfo
+.wrangler/
+
+# --- Supabase local ---
+supabase/.branches/
+supabase/.temp/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.idea/

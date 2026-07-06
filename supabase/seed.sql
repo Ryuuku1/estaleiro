@@ -1,0 +1,9 @@
+-- supabase/seed.sql — local development seed data.
+-- Applied by `npx supabase db reset` after supabase/migrations (see [db.seed]
+-- in supabase/config.toml).
+--
+-- Intentionally empty for now — no seed data yet.
+--
+-- Scope rule: Supabase-side seed data only (e.g. public.user_roles rows for
+-- local test users once they exist). EF-owned application tables are seeded
+-- by the API / EF Core tooling, never from this file.

@@ -1,0 +1,14 @@
+{
+  "name": "estaleiro-monorepo",
+  "private": true,
+  "description": "Estaleiro — Construction Work-Plan Studio for Portuguese public-works tenders. Dev-tooling root; app code lives in api/ and web/.",
+  "scripts": {
+    "supabase": "supabase",
+    "dev:db": "supabase start",
+    "dev:api": "dotnet run --project api/src/Estaleiro.Api",
+    "dev:web": "npm --prefix web run dev"
+  },
+  "devDependencies": {
+    "supabase": "^2.109.0"
+  }
+}

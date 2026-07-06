@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Estaleiro.Api/Estaleiro.Api.csproj" />
+    <Project Path="src/Estaleiro.Application/Estaleiro.Application.csproj" />
+    <Project Path="src/Estaleiro.Domain/Estaleiro.Domain.csproj" />
+    <Project Path="src/Estaleiro.Infrastructure/Estaleiro.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Estaleiro.Application.Tests/Estaleiro.Application.Tests.csproj" />
+    <Project Path="tests/Estaleiro.Domain.Tests/Estaleiro.Domain.Tests.csproj" />
+    <Project Path="tests/Estaleiro.E2E/Estaleiro.E2E.csproj" />
+    <Project Path="tests/Estaleiro.Infrastructure.Tests/Estaleiro.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

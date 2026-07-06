@@ -1,0 +1,5 @@
+# Copy to web/.env.local for `npm run dev` (Vite reads .env.local).
+# Values for the local Supabase stack (`supabase start` + `npx supabase status`).
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=<anon key from `npx supabase status`>
+VITE_API_URL=http://localhost:5000

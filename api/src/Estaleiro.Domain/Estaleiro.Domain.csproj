@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain: zero package/project dependencies by design (§9). -->
+</Project>
