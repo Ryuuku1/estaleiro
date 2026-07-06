@@ -36,6 +36,15 @@ public static class PlanEndpoints
             .AddEndpointFilter<ValidationFilter<DistributeRequest>>()
             .RequireAuthorization(AuthorizationPolicies.Planner);
 
+        plan.MapPost("/reorder", async (
+                Guid revisionId, ReorderRequest request, ReorderPlanTasks useCase,
+                ClaimsPrincipal user, CancellationToken ct) =>
+                await useCase.ExecuteAsync(revisionId, request.OrderedIds, user.UserId(), ct) is { } dto
+                    ? Results.Ok(dto)
+                    : Results.NotFound())
+            .AddEndpointFilter<ValidationFilter<ReorderRequest>>()
+            .RequireAuthorization(AuthorizationPolicies.Planner);
+
         plan.MapPost("/schedule", async (
                 Guid revisionId, SchedulePlan useCase, ClaimsPrincipal user, CancellationToken ct) =>
                 await useCase.ExecuteAsync(revisionId, user.UserId(), ct) is { } dto

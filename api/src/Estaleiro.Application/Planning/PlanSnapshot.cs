@@ -78,6 +78,18 @@ public sealed record PlanTaskWrite
     public int? TotalSlackWm { get; init; }
 
     public bool IsCritical { get; init; }
+
+    public bool SetArticleCode { get; init; }
+
+    public string? ArticleCode { get; init; }
+
+    public bool SetQuantity { get; init; }
+
+    public decimal? Quantity { get; init; }
+
+    public bool SetUnit { get; init; }
+
+    public string? Unit { get; init; }
 }
 
 /// <summary>An atomic batch of plan mutations, persisted in one transaction with an audit entry.</summary>

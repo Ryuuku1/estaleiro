@@ -28,8 +28,17 @@ public sealed class DistributeRequestValidator : AbstractValidator<DistributeReq
             .WithMessage($"WeightStrategy must be one of: {string.Join(", ", KnownStrategies)}.");
 }
 
-/// <summary>Body of <c>PUT /plan/revisions/{id}/tasks/{taskId}</c>. Null fields stay unchanged.</summary>
-public sealed record UpdateTaskRequest(string? Name = null, double? DurationDays = null, bool? Pinned = null);
+/// <summary>
+/// Body of <c>PUT /plan/revisions/{id}/tasks/{taskId}</c>. Null fields stay unchanged; an empty
+/// string clears the article code or unit.
+/// </summary>
+public sealed record UpdateTaskRequest(
+    string? Name = null,
+    double? DurationDays = null,
+    bool? Pinned = null,
+    string? ArticleCode = null,
+    decimal? Quantity = null,
+    string? Unit = null);
 
 public sealed class UpdateTaskRequestValidator : AbstractValidator<UpdateTaskRequest>
 {
@@ -39,7 +48,24 @@ public sealed class UpdateTaskRequestValidator : AbstractValidator<UpdateTaskReq
         RuleFor(r => r.DurationDays)
             .GreaterThanOrEqualTo(0).LessThanOrEqualTo(10_000)
             .When(r => r.DurationDays is not null);
+        RuleFor(r => r.ArticleCode).MaximumLength(64).When(r => r.ArticleCode is not null);
+        RuleFor(r => r.Unit).MaximumLength(16).When(r => r.Unit is not null);
+        RuleFor(r => r.Quantity).GreaterThanOrEqualTo(0).When(r => r.Quantity is not null);
     }
+}
+
+/// <summary>
+/// Body of <c>POST /plan/revisions/{id}/reorder</c> (FR-3.1): the complete new document order of the
+/// revision's task ids. Must be a permutation of the existing ids that keeps every parent before its
+/// descendants.
+/// </summary>
+public sealed record ReorderRequest(IReadOnlyList<int> OrderedIds);
+
+public sealed class ReorderRequestValidator : AbstractValidator<ReorderRequest>
+{
+    public ReorderRequestValidator()
+        => RuleFor(r => r.OrderedIds).NotNull().Must(ids => ids.Count > 0)
+            .WithMessage("OrderedIds must contain the full task order.");
 }
 
 /// <summary>Body of <c>POST /plan/revisions/{id}/links</c> (FR-3.4). Ids are doc ids.</summary>

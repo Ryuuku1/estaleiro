@@ -7,9 +7,12 @@ import {
   distributePlan,
   getPlan,
   getTender,
+  reorderTasks,
   schedulePlan,
+  updateTask,
   validatePlan,
   type PlanDto,
+  type TaskPatch,
   type ValidationFinding,
   type ValidationResult,
 } from '../../lib/estaleiro-api'
@@ -107,6 +110,47 @@ export function TenderWorkspacePage() {
     mutationFn: (revision: string) => validatePlan(revision),
     onSuccess: setValidation,
   })
+  const reorder = useMutation({
+    mutationFn: (orderedIds: number[]) => reorderTasks(revisionId!, orderedIds),
+    onSuccess: setPlan,
+    onError: refreshPlan,
+  })
+  const editTask = useMutation({
+    mutationFn: (input: { taskId: number; patch: TaskPatch }) =>
+      updateTask(revisionId!, input.taskId, input.patch),
+    onSettled: refreshPlan,
+  })
+
+  function handleReorder(orderedIds: number[]) {
+    if (!planDto) return
+    const byId = new Map(planDto.tasks.map((task) => [task.id, task]))
+    const tasks = orderedIds
+      .map((id, index) => {
+        const task = byId.get(id)
+        return task ? { ...task, orderIndex: index } : null
+      })
+      .filter((task): task is NonNullable<typeof task> => task !== null)
+    setPlan({ ...planDto, tasks }) // optimistic; server response reconciles
+    reorder.mutate(orderedIds)
+  }
+
+  function handleEditTask(taskId: number, patch: TaskPatch) {
+    if (!planDto) return
+    const tasks = planDto.tasks.map((task) =>
+      task.id === taskId
+        ? {
+            ...task,
+            ...(patch.name !== undefined ? { name: patch.name } : {}),
+            ...(patch.durationDays !== undefined ? { durationDays: patch.durationDays } : {}),
+            ...(patch.articleCode !== undefined ? { articleCode: patch.articleCode || null } : {}),
+            ...(patch.unit !== undefined ? { unit: patch.unit || null } : {}),
+            ...(patch.quantity !== undefined ? { quantity: patch.quantity } : {}),
+          }
+        : task,
+    )
+    setPlan({ ...planDto, tasks }) // optimistic; refetch reconciles dates/slack
+    editTask.mutate({ taskId, patch })
+  }
 
   const ganttModel = useMemo(
     () => (planDto ? planToGanttModel(planDto, today) : null),
@@ -250,7 +294,13 @@ export function TenderWorkspacePage() {
 
         <div className="workspace-main">
           {ganttModel ? (
-            <GanttChart model={ganttModel} apiRef={ganttRef} />
+            <GanttChart
+              model={ganttModel}
+              apiRef={ganttRef}
+              editable
+              onReorder={handleReorder}
+              onEditTask={handleEditTask}
+            />
           ) : (
             <div className="workspace-empty">
               <p>{t('workspace.noPlan')}</p>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Estaleiro.Application;
 using Estaleiro.Application.Abstractions;
 using Estaleiro.Application.Planning;
 using Estaleiro.Application.Tenders;
@@ -79,6 +80,21 @@ public sealed class PlanRepository(EstaleiroDbContext dbContext, IClock clock) :
                 task.TotalSlackWm = write.TotalSlackWm;
                 task.IsCritical = write.IsCritical;
             }
+
+            if (write.SetArticleCode)
+            {
+                task.ArticleCode = write.ArticleCode;
+            }
+
+            if (write.SetQuantity)
+            {
+                task.Quantity = write.Quantity;
+            }
+
+            if (write.SetUnit)
+            {
+                task.Unit = write.Unit;
+            }
         }
 
         if (batch.RemoveLinks.Count > 0)
@@ -136,6 +152,65 @@ public sealed class PlanRepository(EstaleiroDbContext dbContext, IClock clock) :
                 }),
             });
         }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task ReorderAsync(
+        Guid revisionId, IReadOnlyList<int> orderedDocIds, Guid? userId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(orderedDocIds);
+
+        var tasks = await dbContext.PlanTasks
+            .Where(t => t.RevisionId == revisionId)
+            .ToListAsync(cancellationToken);
+        if (tasks.Count == 0)
+        {
+            return;
+        }
+
+        var byDocId = tasks.ToDictionary(t => t.DocId);
+
+        // Must be a permutation of exactly the revision's task ids.
+        if (orderedDocIds.Count != tasks.Count || orderedDocIds.Distinct().Count() != orderedDocIds.Count
+            || orderedDocIds.Any(id => !byDocId.ContainsKey(id)))
+        {
+            throw new ApplicationRuleException(
+                "INVALID_ORDER", "The reorder list must be a permutation of the revision's task ids.");
+        }
+
+        // The new order must keep every parent before its children (valid WBS pre-order).
+        var position = new Dictionary<int, int>(orderedDocIds.Count);
+        for (var i = 0; i < orderedDocIds.Count; i++)
+        {
+            position[orderedDocIds[i]] = i;
+        }
+
+        var parentDocIdById = tasks.ToDictionary(t => t.Id, t => t.DocId);
+        foreach (var task in tasks)
+        {
+            if (task.ParentId is Guid parentId && parentDocIdById.TryGetValue(parentId, out var parentDocId)
+                && position[parentDocId] > position[task.DocId])
+            {
+                throw new ApplicationRuleException(
+                    "INVALID_ORDER", $"Task {task.DocId} would precede its parent {parentDocId}.");
+            }
+        }
+
+        foreach (var task in tasks)
+        {
+            task.OrderIndex = position[task.DocId];
+        }
+
+        dbContext.AuditEntries.Add(new AuditEntry
+        {
+            At = clock.UtcNow,
+            UserId = userId,
+            Action = "plan.reordered",
+            EntityType = nameof(PlanRevision),
+            EntityId = revisionId,
+            Diff = JsonSerializer.Serialize(new { tasks = tasks.Count }),
+        });
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }

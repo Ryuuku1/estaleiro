@@ -43,7 +43,18 @@ public sealed class UpdatePlanTask(IPlanRepository repository)
 
         var writes = scheduleWrites
             .Select(w => w.DocId == taskDocId
-                ? w with { Name = request.Name, DurationWm = durationWm, Pinned = request.Pinned }
+                ? w with
+                {
+                    Name = string.IsNullOrEmpty(request.Name) ? null : request.Name,
+                    DurationWm = durationWm,
+                    Pinned = request.Pinned,
+                    SetArticleCode = request.ArticleCode is not null,
+                    ArticleCode = string.IsNullOrWhiteSpace(request.ArticleCode) ? null : request.ArticleCode.Trim(),
+                    SetQuantity = request.Quantity is not null,
+                    Quantity = request.Quantity,
+                    SetUnit = request.Unit is not null,
+                    Unit = string.IsNullOrWhiteSpace(request.Unit) ? null : request.Unit.Trim(),
+                }
                 : w)
             .ToList();
 

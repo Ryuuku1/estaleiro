@@ -15,4 +15,12 @@ public interface IPlanRepository
 
     /// <summary>Applies <paramref name="batch"/> atomically (task writes, link changes, audit entry).</summary>
     Task ApplyAsync(Guid revisionId, PlanUpdateBatch batch, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reassigns display order (<c>order_index</c>) from <paramref name="orderedDocIds"/> — the full
+    /// new document order. Validates it is a permutation of the revision's ids that keeps every parent
+    /// before its descendants; throws <see cref="ApplicationRuleException"/> otherwise.
+    /// </summary>
+    Task ReorderAsync(
+        Guid revisionId, IReadOnlyList<int> orderedDocIds, Guid? userId, CancellationToken cancellationToken);
 }

@@ -26,8 +26,10 @@ export interface PlanFixtureDto {
 
 export interface GanttTask {
   id: number
+  parentId: number | null
   level: number
   name: string
+  articleCode: string | null
   summary: boolean
   milestone: boolean
   startDay: number
@@ -90,8 +92,10 @@ export function toGanttModel(dto: PlanFixtureDto): GanttModel {
 
     return {
       id: task.id,
+      parentId: null,
       level: task.level,
       name: task.name,
+      articleCode: null,
       summary: task.summary,
       milestone: task.milestone,
       startDay: task.start_day,
@@ -149,8 +153,10 @@ export function planToGanttModel(plan: PlanDto, fallbackDay0: Date): GanttModel 
 
     return {
       id: task.id,
+      parentId: task.parentId ?? null,
       level: task.outlineLevel + levelShift,
       name: task.name,
+      articleCode: task.articleCode ?? null,
       summary: task.isSummary,
       milestone: task.isMilestone,
       startDay,

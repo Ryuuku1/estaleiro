@@ -257,14 +257,31 @@ export function validatePlan(revisionId: string): Promise<ValidationResult> {
   )
 }
 
+export interface TaskPatch {
+  name?: string
+  durationDays?: number
+  pinned?: boolean
+  articleCode?: string
+  quantity?: number
+  unit?: string
+}
+
 export function updateTask(
   revisionId: string,
   taskId: number,
-  patch: { name?: string; durationDays?: number; pinned?: boolean },
+  patch: TaskPatch,
 ): Promise<TaskDto> {
   return apiFetch<TaskDto>(
     `${base}/plan/revisions/${revisionId}/tasks/${taskId}`,
     jsonInit('PUT', patch),
+  )
+}
+
+/** Persists a new document order (drag / move up-down). orderedIds = full task order. */
+export function reorderTasks(revisionId: string, orderedIds: number[]): Promise<PlanDto> {
+  return apiFetch<PlanDto>(
+    `${base}/plan/revisions/${revisionId}/reorder`,
+    jsonInit('POST', { orderedIds }),
   )
 }
 

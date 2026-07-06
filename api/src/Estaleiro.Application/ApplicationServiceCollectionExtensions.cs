@@ -28,6 +28,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ClearChapterWindow>();
         services.AddScoped<AddPlanLink>();
         services.AddScoped<RemovePlanLink>();
+        services.AddScoped<ReorderPlanTasks>();
 
         // Template use cases (M2.4).
         services.AddScoped<MatchTemplate>();
@@ -39,6 +40,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddSingleton<IValidator<DistributeRequest>, DistributeRequestValidator>();
         services.AddSingleton<IValidator<UpdateTaskRequest>, UpdateTaskRequestValidator>();
         services.AddSingleton<IValidator<CreateLinkRequest>, CreateLinkRequestValidator>();
+        services.AddSingleton<IValidator<ReorderRequest>, ReorderRequestValidator>();
         services.AddSingleton<IValidator<ExportRequest>, ExportRequestValidator>();
         services.AddSingleton<IValidator<ApplyTemplateRequest>, ApplyTemplateRequestValidator>();
 
