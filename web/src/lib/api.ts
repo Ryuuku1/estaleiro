@@ -6,17 +6,29 @@ export const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:500
   '',
 )
 
+/** RFC 9457 problem details body returned by the API on errors. */
+export interface ProblemDetails {
+  type?: string
+  title?: string
+  status?: number
+  detail?: string
+  [extension: string]: unknown
+}
+
 export class ApiError extends Error {
   readonly status: number
+  /** Parsed ProblemDetails body when the API supplied one. */
+  readonly problem: ProblemDetails | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, problem: ProblemDetails | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.problem = problem
   }
 }
 
-async function getAccessToken(): Promise<string | null> {
+export async function getAccessToken(): Promise<string | null> {
   if (!supabase) return null
   const { data } = await supabase.auth.getSession()
   return data.session?.access_token ?? null
@@ -35,7 +47,18 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const response = await fetch(`${apiBaseUrl}${path}`, { ...init, headers })
   if (!response.ok) {
-    throw new ApiError(response.status, `${response.status} ${response.statusText}`)
+    let problem: ProblemDetails | null = null
+    const errorType = response.headers.get('content-type') ?? ''
+    if (errorType.includes('json')) {
+      try {
+        problem = (await response.json()) as ProblemDetails
+      } catch {
+        problem = null
+      }
+    }
+    const message =
+      problem?.detail ?? problem?.title ?? `${response.status} ${response.statusText}`
+    throw new ApiError(response.status, message, problem)
   }
 
   const contentType = response.headers.get('content-type') ?? ''

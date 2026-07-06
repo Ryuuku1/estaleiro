@@ -33,6 +33,7 @@ public sealed class TenderConfiguration : IEntityTypeConfiguration<Tender>
             .HasColumnName("status")
             .HasConversion(EnumConverters.TenderStatus)
             .HasMaxLength(32);
+        builder.Property(t => t.CreatedAt).HasColumnName("created_at");
 
         builder.HasIndex(t => new { t.TenantId, t.Reference }).IsUnique();
 

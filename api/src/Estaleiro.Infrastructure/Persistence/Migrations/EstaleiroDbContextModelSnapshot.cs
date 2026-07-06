@@ -74,6 +74,79 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_entries", (string)null);
                 });
 
+            modelBuilder.Entity("Estaleiro.Infrastructure.Persistence.Entities.DurationTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("TotalDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_days");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("duration_templates", (string)null);
+                });
+
+            modelBuilder.Entity("Estaleiro.Infrastructure.Persistence.Entities.DurationTemplateChapter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DurationDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_days");
+
+                    b.Property<string>("LinksJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("links");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_index");
+
+                    b.Property<int>("StartDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("start_day");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("template_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId", "OrderIndex");
+
+                    b.ToTable("duration_template_chapters", (string)null);
+                });
+
             modelBuilder.Entity("Estaleiro.Infrastructure.Persistence.Entities.Job", b =>
                 {
                     b.Property<Guid>("Id")
@@ -189,6 +262,10 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("article_code");
 
+                    b.Property<int>("DocId")
+                        .HasColumnType("integer")
+                        .HasColumnName("doc_id");
+
                     b.Property<int>("DurationWm")
                         .HasColumnType("integer")
                         .HasColumnName("duration_wm");
@@ -258,9 +335,20 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("unit");
 
+                    b.Property<int?>("WindowDurationDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("window_duration_days");
+
+                    b.Property<int?>("WindowStartDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("window_start_day");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ParentId");
+
+                    b.HasIndex("RevisionId", "DocId")
+                        .IsUnique();
 
                     b.HasIndex("RevisionId", "OrderIndex");
 
@@ -362,6 +450,10 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("contract_price");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
                     b.Property<string>("DonoDaObra")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -423,6 +515,17 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                     b.ToTable("tenders", (string)null);
                 });
 
+            modelBuilder.Entity("Estaleiro.Infrastructure.Persistence.Entities.DurationTemplateChapter", b =>
+                {
+                    b.HasOne("Estaleiro.Infrastructure.Persistence.Entities.DurationTemplate", "Template")
+                        .WithMany("Chapters")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Template");
+                });
+
             modelBuilder.Entity("Estaleiro.Infrastructure.Persistence.Entities.PlanRevision", b =>
                 {
                     b.HasOne("Estaleiro.Infrastructure.Persistence.Entities.Tender", "Tender")
@@ -477,6 +580,11 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                     b.Navigation("Revision");
 
                     b.Navigation("Successor");
+                });
+
+            modelBuilder.Entity("Estaleiro.Infrastructure.Persistence.Entities.DurationTemplate", b =>
+                {
+                    b.Navigation("Chapters");
                 });
 
             modelBuilder.Entity("Estaleiro.Infrastructure.Persistence.Entities.PlanRevision", b =>

@@ -4,6 +4,8 @@ import { requireAuth } from './features/auth/guard'
 import { LoginPage } from './features/auth/LoginPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { PlanPage } from './features/plan/PlanPage'
+import { TendersPage } from './features/tenders/TendersPage'
+import { TenderWorkspacePage } from './features/workspace/TenderWorkspacePage'
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -29,7 +31,27 @@ const planRoute = createRoute({
   component: PlanPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, loginRoute, planRoute])
+const tendersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/tenders',
+  beforeLoad: requireAuth,
+  component: TendersPage,
+})
+
+const tenderWorkspaceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/tenders/$tenderId',
+  beforeLoad: requireAuth,
+  component: TenderWorkspacePage,
+})
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  loginRoute,
+  planRoute,
+  tendersRoute,
+  tenderWorkspaceRoute,
+])
 
 export const router = createRouter({ routeTree })
 

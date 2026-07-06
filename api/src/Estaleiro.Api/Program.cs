@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using Estaleiro.Api.Auth;
+using Estaleiro.Api.Endpoints;
 using Estaleiro.Api.ErrorHandling;
 using Estaleiro.Api.Middleware;
 using Estaleiro.Api.Options;
@@ -123,6 +124,8 @@ try
         ?? "unknown";
     app.MapGet("/health", () => Results.Ok(new HealthResponse("ok", version)))
         .AllowAnonymous();
+
+    app.MapEstaleiroApi();
 
     app.Run();
 }

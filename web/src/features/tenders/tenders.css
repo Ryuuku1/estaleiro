@@ -1,0 +1,118 @@
+.tenders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tenders-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tenders-header h1 {
+  margin: 0;
+  flex: 1;
+}
+
+.tenders-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tenders-table th,
+.tenders-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid #eef0f2;
+  font-size: 13px;
+}
+
+.tenders-table th {
+  background: #f3f4f6;
+  font-weight: 600;
+}
+
+.tenders-table tbody tr:hover {
+  background: #f7f9fc;
+}
+
+.tenders-table a {
+  color: #16324f;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tenders-table a:hover {
+  text-decoration: underline;
+}
+
+/* Modal dialog */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 30, 42, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px;
+  overflow-y: auto;
+  z-index: 20;
+}
+
+.dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px 24px;
+  width: 560px;
+  max-width: 100%;
+}
+
+.dialog h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+}
+
+.dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dialog .form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+
+.dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: #40485a;
+}
+
+.dialog label.full {
+  grid-column: 1 / -1;
+}
+
+.dialog input,
+.dialog select {
+  font: inherit;
+  padding: 6px 9px;
+  border: 1px solid #c4c9d0;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}

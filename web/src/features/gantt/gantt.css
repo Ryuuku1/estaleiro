@@ -188,6 +188,21 @@
   box-sizing: border-box;
 }
 
+.gantt-row.highlight .gantt-pane-left,
+.gantt-row.highlight .gantt-timeline-cell {
+  animation: gantt-row-flash 2s ease-out;
+}
+
+@keyframes gantt-row-flash {
+  0%,
+  60% {
+    background-color: #fdeaa8;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 .gantt-timeline-cell {
   position: relative;
   flex: none;

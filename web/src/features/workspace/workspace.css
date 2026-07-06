@@ -1,0 +1,316 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+}
+
+.workspace-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.workspace-header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.revision-badge {
+  background: #eef2f7;
+  color: #44546a;
+  border-radius: 10px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workspace-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-badge {
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.score-badge.good {
+  background: #ddf3e4;
+  color: #1a7f37;
+}
+
+.score-badge.fair {
+  background: #fff2d9;
+  color: #8a5a00;
+}
+
+.score-badge.poor {
+  background: #fde3e1;
+  color: #b3261e;
+}
+
+.workspace-content {
+  display: flex;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+
+.workspace-sidebar {
+  width: 360px;
+  flex: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.workspace-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-empty {
+  border: 1px dashed #c4c9d0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 32px;
+  text-align: center;
+}
+
+/* Sidebar panels */
+.panel {
+  background: #fff;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+}
+
+.panel > summary {
+  padding: 9px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  list-style-position: inside;
+}
+
+.panel-body {
+  padding: 2px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.panel-body p {
+  margin: 0;
+}
+
+.panel-subtitle {
+  font-weight: 600;
+  margin-top: 6px;
+  border-top: 1px solid #eef0f2;
+  padding-top: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: #40485a;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid #c4c9d0;
+  border-radius: 4px;
+  background: #fff;
+  max-width: 100%;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+}
+
+/* Job progress */
+.job-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.job-progress-track {
+  flex: 1;
+  height: 8px;
+  background: #eef0f2;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.job-progress-fill {
+  height: 100%;
+  background: #2f6fd6;
+  transition: width 0.4s ease;
+}
+
+.job-progress-label {
+  font-size: 12px;
+  color: #5a6270;
+  white-space: nowrap;
+}
+
+.job-result {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.job-result-row {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.job-result-row dt {
+  font-weight: 600;
+  flex: none;
+}
+
+.job-result-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Panel tables (matches, windows) */
+.panel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.panel-table th,
+.panel-table td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid #eef0f2;
+  vertical-align: middle;
+}
+
+.panel-table th {
+  font-weight: 600;
+  color: #40485a;
+}
+
+.panel-table select {
+  font: inherit;
+  font-size: 12px;
+  max-width: 150px;
+  padding: 3px 4px;
+  border: 1px solid #c4c9d0;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.panel-table td.confidence {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.windows-table input {
+  width: 64px;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 5px;
+  border: 1px solid #c4c9d0;
+  border-radius: 4px;
+}
+
+.windows-table .chapter-name {
+  max-width: 130px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.windows-table .row-actions {
+  white-space: nowrap;
+}
+
+.windows-table .row-actions button {
+  padding: 3px 8px;
+  font-size: 12px;
+  margin-right: 4px;
+}
+
+.windows-table tr.row-error td {
+  background: #fdf0ef;
+}
+
+/* Validation findings */
+.findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.finding {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.finding-icon {
+  flex: none;
+  width: 16px;
+  text-align: center;
+}
+
+.finding.error .finding-icon {
+  color: #b3261e;
+}
+
+.finding.warning .finding-icon {
+  color: #8a5a00;
+}
+
+.finding.info .finding-icon {
+  color: #1d4e9e;
+}
+
+.finding-link {
+  background: none;
+  border: none;
+  color: #16324f;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  font: inherit;
+}
+
+.finding-code {
+  margin-left: auto;
+  flex: none;
+  color: #8a919c;
+  font-size: 11px;
+}

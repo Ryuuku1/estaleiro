@@ -171,6 +171,56 @@ button.ghost {
   color: #5a6270;
 }
 
+/* Tender status badges (dashboard, list, workspace header) */
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-badge.proposta {
+  background: #eef2f7;
+  color: #44546a;
+}
+
+.status-badge.adjudicada {
+  background: #e0ecff;
+  color: #1d4e9e;
+}
+
+.status-badge.em_execucao {
+  background: #fff2d9;
+  color: #8a5a00;
+}
+
+.status-badge.concluida {
+  background: #ddf3e4;
+  color: #1a7f37;
+}
+
+.status-counts {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.status-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.status-count-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #16324f;
+}
+
 /* Auth */
 .auth-card {
   margin: 48px auto;

@@ -24,6 +24,9 @@ export function RootLayout() {
           <Link to="/" activeOptions={{ exact: true }} activeProps={{ className: 'active' }}>
             {t('nav.dashboard')}
           </Link>
+          <Link to="/tenders" activeProps={{ className: 'active' }}>
+            {t('nav.tenders')}
+          </Link>
           <Link to="/plan" activeProps={{ className: 'active' }}>
             {t('nav.plan')}
           </Link>

@@ -23,6 +23,10 @@ public sealed class EstaleiroDbContext(DbContextOptions<EstaleiroDbContext> opti
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
+    public DbSet<DurationTemplate> DurationTemplates => Set<DurationTemplate>();
+
+    public DbSet<DurationTemplateChapter> DurationTemplateChapters => Set<DurationTemplateChapter>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         => modelBuilder.ApplyConfigurationsFromAssembly(typeof(EstaleiroDbContext).Assembly);
 }

@@ -32,6 +32,21 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "duration_templates",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false, defaultValue: new Guid("00000000-0000-0000-0000-000000000001")),
+                    name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    total_days = table.Column<int>(type: "integer", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_duration_templates", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "jobs",
                 columns: table => new
                 {
@@ -84,11 +99,35 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                     adjudicacao = table.Column<DateOnly>(type: "date", nullable: true),
                     consignacao = table.Column<DateOnly>(type: "date", nullable: true),
                     pss_approval = table.Column<DateOnly>(type: "date", nullable: true),
-                    status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false)
+                    status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_tenders", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "duration_template_chapters",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    template_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_index = table.Column<int>(type: "integer", nullable: false),
+                    name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    start_day = table.Column<int>(type: "integer", nullable: false),
+                    duration_days = table.Column<int>(type: "integer", nullable: false),
+                    links = table.Column<string>(type: "jsonb", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_duration_template_chapters", x => x.id);
+                    table.ForeignKey(
+                        name: "FK_duration_template_chapters_duration_templates_template_id",
+                        column: x => x.template_id,
+                        principalTable: "duration_templates",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -120,6 +159,7 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     revision_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    doc_id = table.Column<int>(type: "integer", nullable: false),
                     parent_id = table.Column<Guid>(type: "uuid", nullable: true),
                     order_index = table.Column<int>(type: "integer", nullable: false),
                     outline_level = table.Column<int>(type: "integer", nullable: false),
@@ -132,6 +172,8 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                     milestone_kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: true),
                     is_summary = table.Column<bool>(type: "boolean", nullable: false),
                     pinned = table.Column<bool>(type: "boolean", nullable: false),
+                    window_start_day = table.Column<int>(type: "integer", nullable: true),
+                    window_duration_days = table.Column<int>(type: "integer", nullable: true),
                     scheduled_start_wm = table.Column<int>(type: "integer", nullable: true),
                     scheduled_finish_wm = table.Column<int>(type: "integer", nullable: true),
                     total_slack_wm = table.Column<int>(type: "integer", nullable: true),
@@ -196,6 +238,11 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                 columns: new[] { "entity_type", "entity_id" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_duration_template_chapters_template_id_order_index",
+                table: "duration_template_chapters",
+                columns: new[] { "template_id", "order_index" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_jobs_status_created_at",
                 table: "jobs",
                 columns: new[] { "status", "created_at" });
@@ -210,6 +257,12 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                 name: "IX_plan_tasks_parent_id",
                 table: "plan_tasks",
                 column: "parent_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_plan_tasks_revision_id_doc_id",
+                table: "plan_tasks",
+                columns: new[] { "revision_id", "doc_id" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_plan_tasks_revision_id_order_index",
@@ -251,6 +304,9 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
                 name: "audit_entries");
 
             migrationBuilder.DropTable(
+                name: "duration_template_chapters");
+
+            migrationBuilder.DropTable(
                 name: "jobs");
 
             migrationBuilder.DropTable(
@@ -258,6 +314,9 @@ namespace Estaleiro.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "task_links");
+
+            migrationBuilder.DropTable(
+                name: "duration_templates");
 
             migrationBuilder.DropTable(
                 name: "plan_tasks");

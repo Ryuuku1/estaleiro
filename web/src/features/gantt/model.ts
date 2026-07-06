@@ -5,6 +5,7 @@ import {
   type LinkType,
   type PredecessorLink,
 } from '../../lib/format'
+import type { PlanDto } from '../../lib/estaleiro-api'
 
 /** Shape of web/public/fixtures/plan-90d.json (see scripts/build-fixture.mjs). */
 export interface PlanTaskDto {
@@ -105,6 +106,66 @@ export function toGanttModel(dto: PlanFixtureDto): GanttModel {
   })
 
   return { day0, totalDays, tasks }
+}
+
+/**
+ * Maps the API PlanDto (§ REST contract) onto the Gantt model. day0 comes
+ * from plan.projectStart when scheduled, otherwise `fallbackDay0` (today).
+ * Criticality comes straight from the CPM engine (isCritical).
+ */
+export function planToGanttModel(plan: PlanDto, fallbackDay0: Date): GanttModel {
+  const day0 = plan.projectStart ? parseIsoDate(plan.projectStart) : fallbackDay0
+
+  // The fixture model levels start at 1; MSPDI outline levels may start at 0
+  // (project summary task). Shift uniformly so the shallowest level is 1 and
+  // collapse/indent logic keeps working.
+  const minLevel = plan.tasks.reduce(
+    (min, task) => Math.min(min, task.outlineLevel),
+    Number.POSITIVE_INFINITY,
+  )
+  const levelShift = Number.isFinite(minLevel) ? 1 - minLevel : 0
+
+  const predsByTask = new Map<number, PredecessorLink[]>()
+  for (const link of plan.links) {
+    let preds = predsByTask.get(link.successorId)
+    if (!preds) {
+      preds = []
+      predsByTask.set(link.successorId, preds)
+    }
+    preds.push({ predId: link.predecessorId, type: link.type, lagDays: link.lagDays })
+  }
+
+  let totalDays = 0
+  const tasks = plan.tasks.map((task, index): GanttTask => {
+    const next = plan.tasks[index + 1]
+    const preds = predsByTask.get(task.id) ?? []
+    const startDay = task.startDay ?? 0
+    const dur = task.durationDays
+
+    totalDays = Math.max(totalDays, startDay + dur)
+
+    const start = addDays(day0, startDay)
+    const finish = dur > 0 ? addDays(day0, startDay + Math.ceil(dur) - 1) : start
+
+    return {
+      id: task.id,
+      level: task.outlineLevel + levelShift,
+      name: task.name,
+      summary: task.isSummary,
+      milestone: task.isMilestone,
+      startDay,
+      dur,
+      start,
+      finish,
+      critical: task.isCritical,
+      hasChildren:
+        task.isSummary && next !== undefined && next.outlineLevel > task.outlineLevel,
+      preds,
+      predsLabel: formatPredecessors(preds),
+    }
+  })
+
+  return { day0, totalDays: Math.ceil(totalDays), tasks }
 }
 
 /**

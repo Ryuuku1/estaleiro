@@ -13,6 +13,7 @@ public sealed class PlanTaskConfiguration : IEntityTypeConfiguration<PlanTask>
 
         builder.Property(t => t.Id).HasColumnName("id");
         builder.Property(t => t.RevisionId).HasColumnName("revision_id");
+        builder.Property(t => t.DocId).HasColumnName("doc_id");
         builder.Property(t => t.ParentId).HasColumnName("parent_id");
         builder.Property(t => t.OrderIndex).HasColumnName("order_index");
         builder.Property(t => t.OutlineLevel).HasColumnName("outline_level");
@@ -28,12 +29,15 @@ public sealed class PlanTaskConfiguration : IEntityTypeConfiguration<PlanTask>
             .HasMaxLength(16);
         builder.Property(t => t.IsSummary).HasColumnName("is_summary");
         builder.Property(t => t.Pinned).HasColumnName("pinned");
+        builder.Property(t => t.WindowStartDay).HasColumnName("window_start_day");
+        builder.Property(t => t.WindowDurationDays).HasColumnName("window_duration_days");
         builder.Property(t => t.ScheduledStartWm).HasColumnName("scheduled_start_wm");
         builder.Property(t => t.ScheduledFinishWm).HasColumnName("scheduled_finish_wm");
         builder.Property(t => t.TotalSlackWm).HasColumnName("total_slack_wm");
         builder.Property(t => t.IsCritical).HasColumnName("is_critical");
 
         builder.HasIndex(t => new { t.RevisionId, t.OrderIndex });
+        builder.HasIndex(t => new { t.RevisionId, t.DocId }).IsUnique();
 
         // NO ACTION (not RESTRICT): Postgres checks NO ACTION at end of statement, so the
         // revision → tasks cascade can delete parents and children in one statement while the

@@ -1,6 +1,6 @@
 # ADR 0003 — Gantt component: reject SVAR wx-react-gantt; custom read-only spike for Phase 0
 
-**Status:** Accepted for Phase 0; final buy decision open with PO (APP_PROMPT §13.2)
+**Status:** Accepted — **confirmed by PO 2026-07-06: free licenses only; no commercial Gantt purchase.** The custom license-clean Gantt is the product component and will grow editing capabilities incrementally (windows editing, link editing, inline duration edit).
 
 ## Context
 

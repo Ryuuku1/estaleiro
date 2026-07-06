@@ -1,6 +1,6 @@
 # ADR 0002 — MS Project export: MSPDI XML free path first, Aspose deferred
 
-**Status:** Accepted (Aspose purchase remains open with PO — APP_PROMPT §13.1)
+**Status:** Accepted — **confirmed by PO 2026-07-06: free licenses only; no Aspose purchase.** Export is MSPDI XML; the user converts to `.mpp` externally (MS Project Save As, or an online converter) when a portal demands the binary format. The `IProjectFileWriter` port keeps a licensed writer swappable if this ever changes.
 
 ## Context
 

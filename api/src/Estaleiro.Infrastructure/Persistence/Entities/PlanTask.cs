@@ -15,6 +15,12 @@ public sealed class PlanTask
 
     public PlanRevision? Revision { get; set; }
 
+    /// <summary>
+    /// Stable MS Project-style 1-based document-order id, persisted at import/creation and never
+    /// recomputed — it is the task id of the REST contract and of the Domain engine.
+    /// </summary>
+    public int DocId { get; set; }
+
     /// <summary>Self-referencing WBS tree; null for top-level rows.</summary>
     public Guid? ParentId { get; set; }
 
@@ -48,6 +54,12 @@ public sealed class PlanTask
 
     /// <summary>User pins survive re-distribution (FR-3.3): pinned rows are never overwritten.</summary>
     public bool Pinned { get; set; }
+
+    /// <summary>Chapter window start day (FR-3.2); only meaningful on summary rows.</summary>
+    public int? WindowStartDay { get; set; }
+
+    /// <summary>Chapter window duration in days (FR-3.2); only meaningful on summary rows.</summary>
+    public int? WindowDurationDays { get; set; }
 
     public int? ScheduledStartWm { get; set; }
 

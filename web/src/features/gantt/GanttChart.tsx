@@ -1,4 +1,12 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Ref,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { addDays, formatDate, formatDayMonth, formatDurationDays } from '../../lib/format'
@@ -56,9 +64,32 @@ function TimelineBar({ task }: { task: GanttTask }) {
   )
 }
 
-export function GanttChart({ model }: { model: GanttModel }) {
+/** Imperative surface exposed via the `apiRef` prop. */
+export interface GanttApi {
+  /** Expands the task's ancestors, scrolls its row into view and flashes it. */
+  scrollToTask(id: number): void
+}
+
+/** Document-order ancestors of a task (levels strictly shallower, upwards). */
+function ancestorIds(tasks: readonly GanttTask[], id: number): number[] {
+  const index = tasks.findIndex((task) => task.id === id)
+  if (index < 0) return []
+  const result: number[] = []
+  let level = tasks[index].level
+  for (let i = index - 1; i >= 0 && level > 1; i -= 1) {
+    if (tasks[i].level < level) {
+      result.push(tasks[i].id)
+      level = tasks[i].level
+    }
+  }
+  return result
+}
+
+export function GanttChart({ model, apiRef }: { model: GanttModel; apiRef?: Ref<GanttApi> }) {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set())
+  const [pendingScrollId, setPendingScrollId] = useState<number | null>(null)
+  const [highlightId, setHighlightId] = useState<number | null>(null)
 
   const rows = useMemo(() => visibleTasks(model.tasks, collapsed), [model, collapsed])
   const summaryIds = useMemo(
@@ -99,6 +130,39 @@ export function GanttChart({ model }: { model: GanttModel }) {
     overscan: 12,
     getItemKey: (index) => rows[index].id,
   })
+
+  useImperativeHandle(
+    apiRef,
+    () => ({
+      scrollToTask(id: number) {
+        const ancestors = ancestorIds(model.tasks, id)
+        setCollapsed((previous) => {
+          if (!ancestors.some((ancestor) => previous.has(ancestor))) return previous
+          const next = new Set(previous)
+          for (const ancestor of ancestors) next.delete(ancestor)
+          return next
+        })
+        setPendingScrollId(id)
+      },
+    }),
+    [model],
+  )
+
+  // Runs after the expansion re-render so the target row exists in `rows`.
+  useEffect(() => {
+    if (pendingScrollId === null) return
+    const index = rows.findIndex((row) => row.id === pendingScrollId)
+    setPendingScrollId(null)
+    if (index < 0) return
+    virtualizer.scrollToIndex(index, { align: 'center' })
+    setHighlightId(pendingScrollId)
+  }, [pendingScrollId, rows, virtualizer])
+
+  useEffect(() => {
+    if (highlightId === null) return
+    const timer = setTimeout(() => setHighlightId(null), 2000)
+    return () => clearTimeout(timer)
+  }, [highlightId])
 
   function toggle(id: number) {
     setCollapsed((previous) => {
@@ -187,7 +251,7 @@ export function GanttChart({ model }: { model: GanttModel }) {
               return (
                 <div
                   key={virtualRow.key}
-                  className="gantt-row"
+                  className={task.id === highlightId ? 'gantt-row highlight' : 'gantt-row'}
                   style={{ top: virtualRow.start, height: ROW_HEIGHT }}
                 >
                   <div

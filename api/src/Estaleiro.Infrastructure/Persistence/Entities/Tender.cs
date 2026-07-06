@@ -61,5 +61,7 @@ public sealed class Tender
 
     public TenderStatus Status { get; set; }
 
+    public DateTimeOffset CreatedAt { get; set; }
+
     public ICollection<PlanRevision> Revisions { get; } = [];
 }
